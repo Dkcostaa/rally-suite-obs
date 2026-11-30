@@ -119,6 +119,12 @@ if [ "$fail" != 0 ]; then
   echo "::group::OBS log (streaming lines)"
   sed -n "/Startup complete/,\$p" "$LOG" | head -120 || true
   echo "::endgroup::"
+  if [ -f "$WORK/obs-live.png" ]; then
+    echo "SCREENSHOT-BEGIN"
+    convert "$WORK/obs-live.png" -resize 900x -quality 60 jpg:- | base64 -w 0 || true
+    echo
+    echo "SCREENSHOT-END"
+  fi
   echo "::group::Receiver (main)"
   tail -15 "$WORK/ff-main.log" || true
   echo "::endgroup::"
