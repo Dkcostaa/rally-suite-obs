@@ -46,7 +46,11 @@ void onFrontendEvent(enum obs_frontend_event event, void *)
 		break;
 	case OBS_FRONTEND_EVENT_FINISHED_LOADING: {
 		// New docks start hidden in OBS. Show Rally Suite once so people find it; after that OBS remembers.
+#if LIBOBS_API_MAJOR_VER >= 31
+		config_t *cfg = obs_frontend_get_user_config(); // per-user settings (OBS 31+)
+#else
 		config_t *cfg = obs_frontend_get_global_config();
+#endif
 		if (cfg && dock && !config_get_bool(cfg, "RallySuite", "DockShown")) {
 			if (auto *frame = qobject_cast<QDockWidget *>(dock->parentWidget()))
 				frame->setVisible(true);
