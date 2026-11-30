@@ -87,6 +87,18 @@ for _ in $(seq 1 20); do
   if timeout 10 node "$WORK/ws.mjs" GetVersion > /dev/null 2>&1; then ready=1; break; fi
   sleep 2
 done
+# Newer OBS opens its first-run setup wizard even with FirstRun=false; close it like a person would.
+for _ in 1 2 3; do
+  win=$(DISPLAY=:99 xdotool search --name "Auto-Configuration" 2>/dev/null | head -1 || true)
+  [ -z "$win" ] && break
+  echo "Closing OBS's first-run wizard"
+  DISPLAY=:99 xdotool windowactivate --sync "$win" key Escape 2>/dev/null || true
+  sleep 2
+  # A "are you sure" prompt may follow; Enter accepts it.
+  confirm=$(DISPLAY=:99 xdotool search --name "Auto-Configuration" 2>/dev/null | head -1 || true)
+  [ -n "$confirm" ] && DISPLAY=:99 xdotool key Return 2>/dev/null || true
+  sleep 1
+done
 DISPLAY=:99 timeout 10 import -window root "$WORK/obs-start.png" 2>/dev/null || true
 if [ "$ready" != 1 ]; then
   echo "::error::OBS didn't start or its WebSocket never answered"

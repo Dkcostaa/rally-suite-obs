@@ -39,7 +39,7 @@ jobs:
         run: |
           sudo add-apt-repository --yes ppa:obsproject/obs-studio
           sudo apt-get update -qq
-          sudo apt-get install -y -qq obs-studio cmake ninja-build qt6-base-dev libsimde-dev ffmpeg xvfb imagemagick
+          sudo apt-get install -y -qq obs-studio cmake ninja-build qt6-base-dev libsimde-dev ffmpeg xvfb xdotool imagemagick
           obs --version || true
       - name: Build plugin against it 🧱
         run: |
