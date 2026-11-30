@@ -1,0 +1,150 @@
+name: OBS compatibility watch
+# Daily: does Rally Suite still build and stream on the newest OBS release?
+# Releases keep targeting the oldest supported OBS (buildspec.json) so nobody on older OBS gets cut off.
+# This job only tests the newest OBS. On failure it opens one issue per OBS version. It never publishes anything.
+run-name: OBS compatibility watch 🔭
+on:
+  schedule:
+    - cron: '23 10 * * *' # 03:23 Mountain, outside stream hours
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: obs-watch
+  cancel-in-progress: false
+jobs:
+  latest:
+    name: Find newest OBS 🔎
+    runs-on: ubuntu-24.04
+    outputs:
+      obsVersion: ${{ steps.check.outputs.obs_version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/obs-latest.py --check-only
+
+  linux-live:
+    name: Stream test in real OBS 🐧
+    runs-on: ubuntu-24.04
+    needs: latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install newest OBS and tools 📦
+        run: |
+          sudo add-apt-repository --yes ppa:obsproject/obs-studio
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq obs-studio cmake ninja-build qt6-base-dev libsimde-dev ffmpeg xvfb imagemagick
+          obs --version || true
+      - name: Build plugin against it 🧱
+        run: |
+          cmake -S . -B build_live -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build_live
+      - name: Go live with three platforms 🎥
+        run: bash .github/scripts/obs-live-test.sh build_live/rally-suite.so
+      - name: Keep logs 📄
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: obs-live-test-${{ needs.latest.outputs.obsVersion }}
+          path: ${{ runner.temp }}/obs-live/
+          retention-days: 14
+
+  windows-build:
+    name: Build on newest OBS for Windows 🪟
+    runs-on: windows-2022
+    needs: latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Point at newest OBS 🔁
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python .github/scripts/obs-latest.py
+      - name: Build Plugin 🧱
+        uses: ./.github/actions/build-plugin
+        with:
+          target: x64
+          config: RelWithDebInfo
+
+  macos-build:
+    name: Build on newest OBS for macOS 🍏
+    runs-on: macos-15
+    needs: latest
+    defaults:
+      run:
+        shell: zsh --no-rcs --errexit --pipefail {0}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Point at newest OBS 🔁
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/obs-latest.py
+      - name: Set Up Environment 🔧
+        run: |
+          print '::group::Enable Xcode 16.1'
+          sudo xcode-select --switch /Applications/Xcode_16.1.0.app/Contents/Developer
+          print '::endgroup::'
+      - name: Build Plugin 🧱
+        uses: ./.github/actions/build-plugin
+        with:
+          target: macos-universal
+          config: RelWithDebInfo
+
+  report:
+    name: Report 📣
+    runs-on: ubuntu-24.04
+    needs: [latest, linux-live, windows-build, macos-build]
+    if: always() && needs.latest.result == 'success'
+    permissions:
+      issues: write
+    steps:
+      - name: Open or close the compatibility issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OBS: ${{ needs.latest.outputs.obsVersion }}
+          LIVE: ${{ needs.linux-live.result }}
+          WIN: ${{ needs.windows-build.result }}
+          MAC: ${{ needs.macos-build.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="OBS ${OBS} compatibility problem"
+          existing=$(gh api "repos/${REPO}/issues?state=open&per_page=100" --jq ".[] | select(.title == \"${title}\") | .number" | head -1)
+          if [[ "$LIVE" == success && "$WIN" == success && "$MAC" == success ]]; then
+            echo "Rally Suite works on OBS ${OBS} (Linux stream test, Windows and macOS builds)."
+            if [[ -n "$existing" ]]; then
+              gh api -X POST "repos/${REPO}/issues/${existing}/comments" -f body="Fixed: all checks pass on OBS ${OBS}. ${RUN_URL}"
+              gh api -X PATCH "repos/${REPO}/issues/${existing}" -f state=closed
+            fi
+            exit 0
+          fi
+          body="The daily check found a problem with the newest OBS (${OBS}).
+
+          | Check | Result |
+          |---|---|
+          | Stream test in real OBS (Linux) | ${LIVE} |
+          | Build for Windows | ${WIN} |
+          | Build for macOS | ${MAC} |
+
+          Run and logs: ${RUN_URL}
+
+          Released versions are built for older OBS and are not affected until streamers update OBS."
+          if [[ -n "$existing" ]]; then
+            gh api -X POST "repos/${REPO}/issues/${existing}/comments" -f body="Still failing. ${RUN_URL}"
+          else
+            gh api -X POST "repos/${REPO}/issues" -f title="$title" -f body="$body"
+          fi
+          exit 1

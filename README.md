@@ -46,5 +46,14 @@ cmake --build --preset ubuntu-x86_64
 Windows (`windows-x64` preset) and macOS (`macos` preset) download OBS sources and dependencies automatically, as set in `buildspec.json`.
 Every push builds all three in GitHub Actions; version tags (`0.1.0`) create a draft release with checksums.
 
+## Keeping up with OBS
+Every day at 3:23 am Mountain, the **OBS compatibility watch** checks the newest OBS release:
+- builds Rally Suite against it for Windows and macOS
+- loads it in the real, newest OBS on Linux and goes live to three test platforms (two must receive video, one must fail cleanly)
+
+If anything breaks, it opens one GitHub issue for that OBS version, and closes it again once a fix passes.
+Releases stay built for the oldest supported OBS (31.1) so streamers who haven't updated OBS can still use them.
+The plugin never updates itself. New versions are announced on the Releases page and on costachat.gg.
+
 ## License
 GPL-2.0-or-later. See [LICENSE](LICENSE).
