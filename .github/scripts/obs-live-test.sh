@@ -57,7 +57,7 @@ JSON
 
 cat > "$WORK/ws.mjs" <<'JS'
 const [,, type] = process.argv; const ws = new WebSocket('ws://127.0.0.1:4455');
-const timer = setTimeout(() => { console.log('ws timeout'); process.exit(1); }, 15000);
+const timer = setTimeout(() => { console.log('ws timeout'); process.exit(1); }, 8000);
 ws.onmessage = (e) => { const m = JSON.parse(e.data);
   if (m.op === 0) ws.send(JSON.stringify({ op: 1, d: { rpcVersion: 1 } }));
   else if (m.op === 2) ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: '1' } }));
@@ -73,22 +73,37 @@ sleep 2
 DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 obs --disable-shutdown-check --disable-updater --multi > "$WORK/obs-stdout.log" 2>&1 &
 OBS_PID=$!
 
+stop_all() {
+  kill "$OBS_PID" 2>/dev/null || true
+  for _ in $(seq 1 10); do kill -0 "$OBS_PID" 2>/dev/null || break; sleep 1; done
+  kill -9 "$OBS_PID" 2>/dev/null || true
+  pkill -f "ffmpeg -nostdin" 2>/dev/null || true
+  pkill Xvfb 2>/dev/null || true
+}
+trap stop_all EXIT
+
 ready=0
-for _ in $(seq 1 30); do
-  if node "$WORK/ws.mjs" GetVersion > /dev/null 2>&1; then ready=1; break; fi
+for _ in $(seq 1 20); do
+  if timeout 10 node "$WORK/ws.mjs" GetVersion > /dev/null 2>&1; then ready=1; break; fi
   sleep 2
 done
-[ "$ready" = 1 ] || { echo "::error::OBS didn't start or its WebSocket never answered"; tail -50 "$WORK/obs-stdout.log"; exit 1; }
+DISPLAY=:99 timeout 10 import -window root "$WORK/obs-start.png" 2>/dev/null || true
+if [ "$ready" != 1 ]; then
+  echo "::error::OBS didn't start or its WebSocket never answered"
+  tail -60 "$WORK/obs-stdout.log"
+  exit 1
+fi
 
-node "$WORK/ws.mjs" StartStream
+timeout 15 node "$WORK/ws.mjs" StartStream
 sleep 18
-DISPLAY=:99 import -window root "$WORK/obs-live.png" 2>/dev/null || true
-node "$WORK/ws.mjs" StopStream || true
+DISPLAY=:99 timeout 10 import -window root "$WORK/obs-live.png" 2>/dev/null || true
+timeout 15 node "$WORK/ws.mjs" StopStream || true
 sleep 3
-kill "$OBS_PID" 2>/dev/null || true
-wait "$OBS_PID" 2>/dev/null || true
+stop_all
+trap - EXIT
 
-LOG="$(ls -t "$CFG"/logs/*.txt | head -1)"
+LOG="$(ls -t "$CFG"/logs/*.txt 2>/dev/null | head -1)"
+[ -n "$LOG" ] || { echo "::error::OBS wrote no log"; tail -60 "$WORK/obs-stdout.log"; exit 1; }
 cp "$LOG" "$WORK/obs.log"
 frames() { grep -o 'frame= *[0-9]*' "$WORK/ff-$1.log" | tail -1 | grep -o '[0-9]*' || echo 0; }
 echo "OBS: $(grep -m1 -o 'OBS [0-9.]*' "$LOG" || true)"

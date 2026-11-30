@@ -29,6 +29,7 @@ jobs:
     name: Stream test in real OBS 🐧
     runs-on: ubuntu-24.04
     needs: latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -45,6 +46,7 @@ jobs:
           cmake -S . -B build_live -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build_live
       - name: Go live with three platforms 🎥
+        timeout-minutes: 6
         run: bash .github/scripts/obs-live-test.sh build_live/rally-suite.so
       - name: Keep logs 📄
         if: always()
@@ -78,7 +80,7 @@ jobs:
 
   macos-build:
     name: Build on newest OBS for macOS 🍏
-    runs-on: macos-15
+    runs-on: macos-26
     needs: latest
     defaults:
       run:
@@ -94,8 +96,11 @@ jobs:
         run: python3 .github/scripts/obs-latest.py
       - name: Set Up Environment 🔧
         run: |
-          print '::group::Enable Xcode 16.1'
-          sudo xcode-select --switch /Applications/Xcode_16.1.0.app/Contents/Developer
+          # Newer OBS releases raise the required Xcode, so use the newest one installed on the runner.
+          local xcode=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          print "::group::Enable ${xcode:t}"
+          sudo xcode-select --switch ${xcode}/Contents/Developer
+          xcodebuild -version
           print '::endgroup::'
       - name: Build Plugin 🧱
         uses: ./.github/actions/build-plugin
