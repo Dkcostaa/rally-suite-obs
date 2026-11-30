@@ -115,4 +115,12 @@ grep -q '\[rally-suite\] loaded' "$LOG" || { echo "::error::Rally Suite did not 
 [ "$(frames third)" -gt 30 ] || { echo "::error::Own-encoder platform received no video"; fail=1; }
 grep -q "rally-ms-down-output.*failed" "$LOG" || { echo "::error::Unreachable platform didn't fail cleanly"; fail=1; }
 if grep -qiE 'unhandled exception|segmentation fault|crash' "$LOG" "$WORK/obs-stdout.log"; then echo "::error::OBS crashed"; fail=1; fi
+if [ "$fail" != 0 ]; then
+  echo "::group::OBS log (streaming lines)"
+  grep -iE "rtmp|rally|crash|error|output|stream|encoder|warning" "$LOG" | tail -80 || true
+  echo "::endgroup::"
+  echo "::group::Receiver (main)"
+  tail -15 "$WORK/ff-main.log" || true
+  echo "::endgroup::"
+fi
 exit "$fail"
