@@ -23,7 +23,7 @@ struct RallyTarget {
 enum class TargetState { Off, Starting, Live, Reconnecting, Failed };
 
 struct TargetStats {
-	int kbps = 0;           // measured over the last sample, 0 when not live
+	int kbps = 0;            // measured over the last sample, 0 when not live
 	long long upSeconds = 0; // since this destination went live
 };
 

@@ -18,7 +18,8 @@ bool startsWith(const std::string &s, const char *prefix)
 {
 	const std::string p(prefix);
 	return s.size() > p.size() && std::equal(p.begin(), p.end(), s.begin(), [](char a, char b) {
-		       return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+		       return std::tolower(static_cast<unsigned char>(a)) ==
+			      std::tolower(static_cast<unsigned char>(b));
 	       });
 }
 
@@ -183,7 +184,8 @@ void Multistream::upsert(RallyTarget target)
 		target.name.resize(kMaxName);
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
-		auto it = std::find_if(targets_.begin(), targets_.end(), [&](const RallyTarget &t) { return t.id == target.id; });
+		auto it = std::find_if(targets_.begin(), targets_.end(),
+				       [&](const RallyTarget &t) { return t.id == target.id; });
 		if (it == targets_.end())
 			targets_.push_back(target);
 		else
@@ -197,7 +199,8 @@ void Multistream::remove(const std::string &id)
 	stop(id);
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
-		targets_.erase(std::remove_if(targets_.begin(), targets_.end(), [&](const RallyTarget &t) { return t.id == id; }),
+		targets_.erase(std::remove_if(targets_.begin(), targets_.end(),
+					      [&](const RallyTarget &t) { return t.id == id; }),
 			       targets_.end());
 		auto it = running_.find(id);
 		if (it != running_.end()) {
@@ -245,7 +248,8 @@ std::string Multistream::start(const std::string &id)
 	RallyTarget target;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
-		auto it = std::find_if(targets_.begin(), targets_.end(), [&](const RallyTarget &t) { return t.id == id; });
+		auto it = std::find_if(targets_.begin(), targets_.end(),
+				       [&](const RallyTarget &t) { return t.id == id; });
 		if (it == targets_.end())
 			return "That destination was removed.";
 		target = *it;
@@ -446,7 +450,8 @@ void Multistream::setState(const std::string &id, TargetState state, const std::
 		std::lock_guard<std::mutex> lock(mutex_);
 		auto it = running_.find(id);
 		if (it != running_.end()) {
-			if (state == TargetState::Live && it->second.state != TargetState::Live && it->second.state != TargetState::Reconnecting)
+			if (state == TargetState::Live && it->second.state != TargetState::Live &&
+			    it->second.state != TargetState::Reconnecting)
 				it->second.liveSince = os_gettime_ns();
 			if (state != TargetState::Live) {
 				it->second.kbps = 0;

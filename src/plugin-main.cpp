@@ -84,7 +84,13 @@ bool obs_module_load(void)
 	// Output signals arrive on OBS threads; repaint the dock on the UI thread.
 	Multistream::get().setListener([](const std::string &, TargetState, const std::string &) {
 		if (dock)
-			QMetaObject::invokeMethod(dock.data(), [] { if (dock) dock->refresh(); }, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(
+				dock.data(),
+				[] {
+					if (dock)
+						dock->refresh();
+				},
+				Qt::QueuedConnection);
 	});
 	if (!obs_frontend_add_dock_by_id("rally-suite", obs_module_text("DockTitle"), dock.data())) {
 		blog(LOG_WARNING, "[rally-suite] could not add the dock");

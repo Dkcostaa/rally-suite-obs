@@ -89,7 +89,10 @@ Platform platformOf(const std::string &server, const std::string &name)
 
 QString clock(long long secs)
 {
-	return QStringLiteral("%1:%2:%3").arg(secs / 3600).arg((secs / 60) % 60, 2, 10, QLatin1Char('0')).arg(secs % 60, 2, 10, QLatin1Char('0'));
+	return QStringLiteral("%1:%2:%3")
+		.arg(secs / 3600)
+		.arg((secs / 60) % 60, 2, 10, QLatin1Char('0'))
+		.arg(secs % 60, 2, 10, QLatin1Char('0'));
 }
 
 QString mbps(int kbps)
@@ -178,7 +181,8 @@ RallyDock::RallyDock(QWidget *parent) : QWidget(parent)
 	auto *mark = new QLabel(head);
 	char *markPath = obs_module_file("rally-mark.png");
 	if (markPath) {
-		mark->setPixmap(QPixmap(QString::fromUtf8(markPath)).scaled(26, 26, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+		mark->setPixmap(QPixmap(QString::fromUtf8(markPath))
+					.scaled(26, 26, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 		bfree(markPath);
 	}
 	mark->setAccessibleName(QStringLiteral("Rally"));
@@ -200,7 +204,8 @@ RallyDock::RallyDock(QWidget *parent) : QWidget(parent)
 	auto *th = new QHBoxLayout(tabBar);
 	th->setContentsMargins(8, 0, 8, 0);
 	th->setSpacing(0);
-	const QString names[3] = {QStringLiteral("Multistream"), QStringLiteral("Docks"), QStringLiteral("Scenes · Soon")};
+	const QString names[3] = {QStringLiteral("Multistream"), QStringLiteral("Docks"),
+				  QStringLiteral("Scenes · Soon")};
 	for (int i = 0; i < 3; ++i) {
 		tabs_[i] = new QPushButton(names[i], tabBar);
 		tabs_[i]->setObjectName(QStringLiteral("tab"));
@@ -233,7 +238,8 @@ RallyDock::RallyDock(QWidget *parent) : QWidget(parent)
 	auto *open = new QPushButton(QStringLiteral("Open Rally"), foot);
 	open->setObjectName(QStringLiteral("link"));
 	open->setCursor(Qt::PointingHandCursor);
-	connect(open, &QPushButton::clicked, this, []() { QDesktopServices::openUrl(QUrl(QString::fromUtf8(kRallySuiteUrl))); });
+	connect(open, &QPushButton::clicked, this,
+		[]() { QDesktopServices::openUrl(QUrl(QString::fromUtf8(kRallySuiteUrl))); });
 	fh->addWidget(autoStart_);
 	fh->addWidget(autoLabel, 1);
 	fh->addWidget(open);
@@ -313,13 +319,15 @@ QWidget *RallyDock::buildDocks()
 	auto *h = label(QStringLiteral("Connect your Rally account"), card);
 	h->setObjectName(QStringLiteral("cardTitle"));
 	cv->addWidget(h);
-	cv->addWidget(label(QStringLiteral("Coming next: connect with a short code, then add Rally docks here in one click. "
-					   "For now, copy each dock's link from the Rally Suite page."),
-			    card, true));
+	cv->addWidget(
+		label(QStringLiteral("Coming next: connect with a short code, then add Rally docks here in one click. "
+				     "For now, copy each dock's link from the Rally Suite page."),
+		      card, true));
 	auto *go = new QPushButton(QStringLiteral("Open Rally Suite"), card);
 	go->setObjectName(QStringLiteral("primary"));
 	go->setCursor(Qt::PointingHandCursor);
-	connect(go, &QPushButton::clicked, this, []() { QDesktopServices::openUrl(QUrl(QString::fromUtf8(kRallySuiteUrl))); });
+	connect(go, &QPushButton::clicked, this,
+		[]() { QDesktopServices::openUrl(QUrl(QString::fromUtf8(kRallySuiteUrl))); });
 	cv->addWidget(go);
 	v->addWidget(card);
 
@@ -410,7 +418,8 @@ void RallyDock::refresh()
 		row->addWidget(name, 1);
 		tv->addLayout(row);
 		auto *state = label(mainLive ? QStringLiteral("Live · main") : QStringLiteral("Off · main"), tile);
-		state->setStyleSheet(mainLive ? QStringLiteral("color:#2DD4BF;font-weight:700;") : QStringLiteral("color:#9AA8BF;font-weight:700;"));
+		state->setStyleSheet(mainLive ? QStringLiteral("color:#2DD4BF;font-weight:700;")
+					      : QStringLiteral("color:#9AA8BF;font-weight:700;"));
 		tv->addWidget(state);
 		mainMeta_ = label(QStringLiteral("OBS's Start Streaming"), tile, true);
 		mainMeta_->setObjectName(QStringLiteral("mono"));
@@ -428,7 +437,9 @@ void RallyDock::refresh()
 		const Platform p = platformOf(t.server, t.name);
 		auto *tile = new QFrame();
 		tile->setObjectName(QStringLiteral("tile"));
-		tile->setProperty("state", s == TargetState::Failed ? "failed" : (s == TargetState::Reconnecting || s == TargetState::Starting) ? "retry" : "");
+		tile->setProperty("state", s == TargetState::Failed                                         ? "failed"
+					   : (s == TargetState::Reconnecting || s == TargetState::Starting) ? "retry"
+													    : "");
 		auto *tv = new QVBoxLayout(tile);
 		tv->setContentsMargins(12, 12, 12, 12);
 		tv->setSpacing(6);
@@ -492,13 +503,15 @@ void RallyDock::refresh()
 		} else if (s == TargetState::Live) {
 			meta_[t.id] = {meta, suffix};
 		} else {
-			meta->setText(t.ownEncoder ? QStringLiteral("Own encoder · %1 kbps").arg(t.bitrate) : QStringLiteral("Shares OBS's encoder"));
+			meta->setText(t.ownEncoder ? QStringLiteral("Own encoder · %1 kbps").arg(t.bitrate)
+						   : QStringLiteral("Shares OBS's encoder"));
 		}
 		tv->addWidget(meta);
 		tv->addStretch(1);
 
 		if (!running(s)) {
-			auto *fix = new QPushButton(s == TargetState::Failed ? QStringLiteral("Update key") : QStringLiteral("Edit"), tile);
+			auto *fix = new QPushButton(
+				s == TargetState::Failed ? QStringLiteral("Update key") : QStringLiteral("Edit"), tile);
 			const RallyTarget copy = t;
 			connect(fix, &QPushButton::clicked, this, [this, copy]() { edit(&copy); });
 			tv->addWidget(fix, 0, Qt::AlignLeft);
@@ -514,14 +527,18 @@ void RallyDock::refresh()
 
 	const int total = static_cast<int>(targets.size()) + 1;
 	if (live == total)
-		setPill(liveCount_, QStringLiteral("%1 of %2 live").arg(live).arg(total), QStringLiteral("#2DD4BF"), QStringLiteral("#1C5A5A"));
+		setPill(liveCount_, QStringLiteral("%1 of %2 live").arg(live).arg(total), QStringLiteral("#2DD4BF"),
+			QStringLiteral("#1C5A5A"));
 	else if (!stopped.isEmpty())
-		setPill(liveCount_, QStringLiteral("%1 of %2 live").arg(live).arg(total), QStringLiteral("#F59E0B"), QStringLiteral("#6B4E1A"));
+		setPill(liveCount_, QStringLiteral("%1 of %2 live").arg(live).arg(total), QStringLiteral("#F59E0B"),
+			QStringLiteral("#6B4E1A"));
 	else
-		setPill(liveCount_, QStringLiteral("%1 of %2 live").arg(live).arg(total), QStringLiteral("#9AA8BF"), QStringLiteral("#263452"));
+		setPill(liveCount_, QStringLiteral("%1 of %2 live").arg(live).arg(total), QStringLiteral("#9AA8BF"),
+			QStringLiteral("#263452"));
 
 	if (!stopped.isEmpty()) {
-		banner_->setText(stopped + QStringLiteral(" stopped.") + (mainLive ? QStringLiteral(" Your main stream is fine.") : QString()));
+		banner_->setText(stopped + QStringLiteral(" stopped.") +
+				 (mainLive ? QStringLiteral(" Your main stream is fine.") : QString()));
 		banner_->show();
 	} else {
 		banner_->hide();
@@ -539,7 +556,8 @@ void RallyDock::tick()
 			const unsigned long long bytes = obs_output_get_total_bytes(out);
 			const unsigned long long now = os_gettime_ns();
 			if (mainSample_ && now > mainSample_ && bytes >= mainBytes_)
-				mainMeta_->setText(mbps(static_cast<int>((bytes - mainBytes_) * 8ULL * 1000000ULL / (now - mainSample_))) +
+				mainMeta_->setText(mbps(static_cast<int>((bytes - mainBytes_) * 8ULL * 1000000ULL /
+									 (now - mainSample_))) +
 						   QStringLiteral(" · OBS"));
 			mainBytes_ = bytes;
 			mainSample_ = now;
@@ -551,7 +569,8 @@ void RallyDock::tick()
 
 	for (auto &entry : meta_) {
 		const TargetStats st = ms.stats(entry.first);
-		entry.second.label->setText(mbps(st.kbps) + entry.second.suffix + QStringLiteral("\nup ") + clock(st.upSeconds));
+		entry.second.label->setText(mbps(st.kbps) + entry.second.suffix + QStringLiteral("\nup ") +
+					    clock(st.upSeconds));
 	}
 }
 
@@ -615,7 +634,10 @@ void RallyDock::edit(const RallyTarget *existing)
 	form->addRow(QString(), enabled);
 	form->addRow(QString(), own);
 	form->addRow(QStringLiteral("Bitrate"), bitrate);
-	auto *plain = new QLabel(QStringLiteral("This server isn't encrypted. Your key is sent in plain text. Use rtmps:// if the platform offers it."), &dialog);
+	auto *plain = new QLabel(
+		QStringLiteral(
+			"This server isn't encrypted. Your key is sent in plain text. Use rtmps:// if the platform offers it."),
+		&dialog);
 	plain->setWordWrap(true);
 	plain->setStyleSheet(QStringLiteral("color:#F59E0B;"));
 	auto checkPlain = [plain, server]() {
@@ -641,19 +663,23 @@ void RallyDock::edit(const RallyTarget *existing)
 	connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
 	connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
 		if (!Multistream::validServer(server->text().trimmed().toStdString())) {
-			QMessageBox::warning(&dialog, QStringLiteral("Rally Suite"), QStringLiteral("The server must start with rtmp:// or rtmps://."));
+			QMessageBox::warning(&dialog, QStringLiteral("Rally Suite"),
+					     QStringLiteral("The server must start with rtmp:// or rtmps://."));
 			return;
 		}
 		if (!Multistream::validKey(key->text().trimmed().toStdString())) {
-			QMessageBox::warning(&dialog, QStringLiteral("Rally Suite"),
-					     QStringLiteral("Paste the stream key from your platform's dashboard. It can't contain spaces."));
+			QMessageBox::warning(
+				&dialog, QStringLiteral("Rally Suite"),
+				QStringLiteral(
+					"Paste the stream key from your platform's dashboard. It can't contain spaces."));
 			return;
 		}
 		dialog.accept();
 	});
 	if (removeBtn)
 		connect(removeBtn, &QPushButton::clicked, &dialog, [&]() {
-			if (QMessageBox::question(&dialog, QStringLiteral("Rally Suite"), QStringLiteral("Remove this platform and its saved key?")) ==
+			if (QMessageBox::question(&dialog, QStringLiteral("Rally Suite"),
+						  QStringLiteral("Remove this platform and its saved key?")) ==
 			    QMessageBox::Yes) {
 				removeIt = true;
 				dialog.accept();

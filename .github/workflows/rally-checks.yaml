@@ -1,0 +1,20 @@
+name: Rally Suite checks
+# Guards from the Rally Suite threat model plus the native input-validation tests.
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Security guards 🔒
+        run: node tests/guards.mjs
+      - name: Install build dependencies 📦
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq cmake ninja-build libobs-dev qt6-base-dev libsimde-dev
+      - name: Native validation tests 🧪
+        run: |
+          cmake -S . -B build_tests -G Ninja -DRALLY_SUITE_TESTS=ON
+          cmake --build build_tests --target rally-suite-tests
+          ./build_tests/rally-suite-tests

@@ -1,50 +1,50 @@
-# Rally Suite (plugin for OBS Studio)
+# Rally Suite
 
-Free, native plugin that adds a **Rally Suite** dock to OBS Studio 30+ (64-bit).
+A free plugin for OBS Studio that adds a **Rally Suite** dock: go live on several platforms at once from inside OBS.
+Made by [Rally](https://costachat.gg). Rally isn't affiliated with or endorsed by the OBS Project.
 
-**v0.1 (2026-11-29): Multistream.** Dock design: B (Suite hub with tabs) with C's platform tiles.
-- Rally header, tabs for Multistream, Docks and Scenes (soon). The Docks tab points to the Rally Suite page until account pairing ships.
-- One tile per platform, with an on/off switch, live bitrate and uptime, and a tile for the main OBS stream. A banner shows when one stops.
-- Add any number of RTMP/RTMPS destinations (YouTube, Kick, Twitch, any custom server).
-- Each one shares the main stream's encoder by default (no extra CPU/GPU) or uses its own x264 encoder at its own bitrate.
-- "Go live with OBS" (on by default) starts and stops every platform with OBS; each tile also has its own switch.
-- Live status per destination: Off, Connecting, Live, Reconnecting, Stopped with the reason shown in the dock.
-- Auto-reconnect (up to 20 tries, 10 s apart).
-- "Open Rally" link to the Rally Suite web page.
+**Stream keys stay on your PC.** The plugin never sends them anywhere except to the platform you're streaming to.
 
-**Stream keys stay on this PC.** They're saved in OBS's own config folder
-(`plugin_config/rally-suite/targets.json`), the same way OBS saves its own stream key. The plugin makes no
-network calls to Rally.
+## What it does (v0.1)
+- **Multistream:** add YouTube, Kick, Twitch, Facebook or any RTMP/RTMPS server alongside your main OBS stream.
+- **One tile per platform:** on/off switch, live bitrate and uptime, plus a tile for your main OBS stream.
+- **Shares your encoder by default:** extra platforms cost no extra CPU or GPU. Optionally give one its own encoder and bitrate.
+- **Go live with OBS:** every platform starts and stops with OBS's Start Streaming button.
+- **Clear problems:** if a platform stops, the dock says why ("Kick refused the stream key") and that your main stream is fine. Platforms reconnect on their own, up to 20 tries.
+- **Docks tab:** points to your Rally docks. Connecting your Rally account from inside OBS is coming next.
 
-Shared-encoder note: an extra destination joins at the main stream's next keyframe, so it can start up to one
-keyframe interval late (2 s with the usual setting).
+## Requirements
+- OBS Studio 31.1 or newer, 64-bit
+- Windows 10/11, macOS 12+, or Ubuntu 24.04
 
-## Build (Linux, verified)
+## Install
+Download **only** from this repository's [Releases](https://github.com/Dkcostaa/rally-suite-obs/releases) page or the link on costachat.gg.
+Check the SHA-256 checksum listed with each release. Each release also has a build-provenance attestation proving it was built from this code by GitHub Actions.
+
+## Before you multistream
+Each platform has its own rules about streaming to other services at the same time, and some partner agreements limit it.
+Check your platforms' current rules before you turn on more than one.
+
+## Security
+See [SECURITY.md](SECURITY.md). What the plugin promises:
+- stream keys are stored only in OBS's settings folder for your user, hidden in the dialog by default, and never logged
+- no open network ports, no other programs run, no self-updater
+- every server address and key is checked before use; plain `rtmp://` gets a warning
+
+These promises are enforced by `tests/guards.mjs` and `tests/validation.cpp` on every change.
+
+## Build from source
+Uses the official [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) build system.
 
 ```bash
-sudo apt install cmake g++ libobs-dev qt6-base-dev libsimde-dev
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-cmake --install build --prefix ~/.config/obs-studio/plugins
+# Ubuntu 24.04
+sudo apt install cmake ninja-build libobs-dev qt6-base-dev libsimde-dev
+cmake --preset ubuntu-x86_64
+cmake --build --preset ubuntu-x86_64
 ```
 
-Windows and macOS builds come next, using the official obs-plugintemplate build scripts in CI.
-
-## Tested
-
-On Ubuntu 24.04 with OBS 30.0.2: the plugin loads and the dock appears. With three local RTMP receivers, the main stream, a
-shared-encoder destination and an own-encoder destination all delivered video. An unreachable server showed
-"Couldn't reach the server". Stop with the main stream stopped every destination.
+Windows (`windows-x64` preset) and macOS (`macos` preset) download OBS sources and dependencies automatically, as set in `buildspec.json`.
+Every push builds all three in GitHub Actions; version tags (`0.1.0`) create a draft release with checksums.
 
 ## License
-
-GPL-2.0-or-later (see `LICENSE`), because OBS plugins link libobs. Anyone who receives the plugin binary must be
-able to get this source code.
-
-## Roadmap
-
-1. Windows and macOS builds, signed installers.
-2. Pair with your Rally account (device code, no passwords or stream keys sent). Then add Rally docks in one click and
-   show plugin status on the Rally Suite page.
-3. Scene control from Rally (go live, switch scenes) with the account pairing above.
-4. Vertical (9:16) canvas output for TikTok/Shorts.
+GPL-2.0-or-later. See [LICENSE](LICENSE).

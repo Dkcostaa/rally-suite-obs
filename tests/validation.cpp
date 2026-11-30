@@ -39,7 +39,8 @@ int main()
 	check(!Multistream::encrypted("rtmp://live.twitch.tv/app"), "plain rtmp flagged");
 	check(Multistream::encrypted("rtmp://127.0.0.1:1935/live"), "local server not flagged");
 
-	check(Multistream::newId().size() == 16 && Multistream::newId() != Multistream::newId(), "ids are 16 random hex chars");
+	check(Multistream::newId().size() == 16 && Multistream::newId() != Multistream::newId(),
+	      "ids are 16 random hex chars");
 
 	std::printf(failures ? "%d validation checks failed\n" : "validation checks passed\n", failures);
 	return failures ? 1 : 0;
