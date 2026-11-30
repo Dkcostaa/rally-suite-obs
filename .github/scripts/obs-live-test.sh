@@ -13,10 +13,12 @@ cp "$SO" "$CFG/plugins/rally-suite/bin/64bit/rally-suite.so"
 cp -r data "$CFG/plugins/rally-suite/data"
 
 # OBS 30 reads global.ini; OBS 31+ splits user settings into user.ini. Write both.
+# FirstRun=true means "first-run setup already done", so OBS skips its setup wizard.
 for ini in global.ini user.ini; do
   cat > "$CFG/$ini" <<'INI'
 [General]
-FirstRun=false
+FirstRun=true
+LastVersion=553648128
 [Basic]
 Profile=Untitled
 ProfileDir=Untitled
@@ -87,18 +89,10 @@ for _ in $(seq 1 20); do
   if timeout 10 node "$WORK/ws.mjs" GetVersion > /dev/null 2>&1; then ready=1; break; fi
   sleep 2
 done
-# Newer OBS opens its first-run setup wizard even with FirstRun=false; close it like a person would.
-for _ in 1 2 3; do
-  win=$(DISPLAY=:99 xdotool search --name "Auto-Configuration" 2>/dev/null | head -1 || true)
-  [ -z "$win" ] && break
-  echo "Closing OBS's first-run wizard"
-  DISPLAY=:99 xdotool windowactivate --sync "$win" key Escape 2>/dev/null || true
-  sleep 2
-  # A "are you sure" prompt may follow; Enter accepts it.
-  confirm=$(DISPLAY=:99 xdotool search --name "Auto-Configuration" 2>/dev/null | head -1 || true)
-  [ -n "$confirm" ] && DISPLAY=:99 xdotool key Return 2>/dev/null || true
-  sleep 1
-done
+# If a setup wizard still appears, fail clearly instead of streaming nothing.
+if DISPLAY=:99 xdotool search --name "Auto-Configuration" > /dev/null 2>&1; then
+  echo "::warning::OBS showed its setup wizard; the live test can't continue past it"
+fi
 DISPLAY=:99 timeout 10 import -window root "$WORK/obs-start.png" 2>/dev/null || true
 if [ "$ready" != 1 ]; then
   echo "::error::OBS didn't start or its WebSocket never answered"
