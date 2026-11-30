@@ -18,11 +18,11 @@ add_library(${CMAKE_PROJECT_NAME} MODULE)
 
 find_package(libobs REQUIRED)
 find_package(obs-frontend-api REQUIRED)
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network)
 
 target_link_libraries(
   ${CMAKE_PROJECT_NAME}
-  PRIVATE OBS::libobs OBS::obs-frontend-api Qt6::Core Qt6::Gui Qt6::Widgets
+  PRIVATE OBS::libobs OBS::obs-frontend-api Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network
 )
 target_compile_options(
   ${CMAKE_PROJECT_NAME}
@@ -31,7 +31,15 @@ target_compile_options(
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE RALLY_SUITE_VERSION="${PROJECT_VERSION}")
 target_sources(
   ${CMAKE_PROJECT_NAME}
-  PRIVATE src/plugin-main.cpp src/multistream.cpp src/multistream.hpp src/rally-dock.cpp src/rally-dock.hpp
+  PRIVATE
+    src/plugin-main.cpp
+    src/multistream.cpp
+    src/multistream.hpp
+    src/rally-dock.cpp
+    src/rally-dock.hpp
+    src/update-check.cpp
+    src/update-check.hpp
+    src/version.hpp
 )
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})

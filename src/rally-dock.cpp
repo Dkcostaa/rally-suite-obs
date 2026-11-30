@@ -1,5 +1,6 @@
 #include "rally-dock.hpp"
 #include "multistream.hpp"
+#include "update-check.hpp"
 
 #include <obs-frontend-api.h>
 #include <obs-module.h>
@@ -39,6 +40,7 @@ const char *kStyle = R"(
 #rallyDock QLabel[muted="true"] { color: #9AA8BF; }
 #rallyDock QLabel#eyebrow { color: #9AA8BF; font-size: 11px; font-weight: 600; letter-spacing: 1px; }
 #rallyDock QLabel#pill { border: 1px solid #263452; border-radius: 11px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
+#rallyDock QWidget#update { background: #10283A; border: 1px solid #1C5A5A; border-radius: 8px; }
 #rallyDock QLabel#banner { background: #2A2113; border: 1px solid #6B4E1A; border-radius: 8px; padding: 8px 10px; }
 #rallyDock QFrame#tile { background: #121B2E; border: 1px solid #263452; border-radius: 12px; }
 #rallyDock QFrame#tile[state="failed"] { border-color: #6B2A2A; }
@@ -249,6 +251,16 @@ RallyDock::RallyDock(QWidget *parent) : QWidget(parent)
 	connect(clock_, &QTimer::timeout, this, [this]() { tick(); });
 	clock_->start(1000);
 
+	// Once a day: is there a newer Rally Suite on the official Releases page? (See update-check.hpp.)
+	updates_ = new UpdateCheck(this, [this](const QString &version) {
+		if (version.toStdString() == Multistream::get().skippedVersion())
+			return;
+		updateVersion_ = version;
+		updateText_->setText(QStringLiteral("Rally Suite %1 is out.").arg(version));
+		update_->show();
+	});
+	updates_->setEnabled(Multistream::get().checkUpdates());
+
 	showTab(0);
 	refresh();
 }
@@ -259,6 +271,34 @@ QWidget *RallyDock::buildMultistream()
 	auto *v = new QVBoxLayout(page);
 	v->setContentsMargins(14, 12, 14, 8);
 	v->setSpacing(10);
+
+	// Update bar: hidden until the daily check finds a newer release.
+	update_ = new QWidget(page);
+	update_->setObjectName(QStringLiteral("update"));
+	update_->setAttribute(Qt::WA_StyledBackground, true);
+	auto *uh = new QHBoxLayout(update_);
+	uh->setContentsMargins(10, 6, 6, 6);
+	uh->setSpacing(6);
+	updateText_ = label(QString(), update_);
+	auto *getIt = new QPushButton(QStringLiteral("Get it"), update_);
+	getIt->setObjectName(QStringLiteral("primary"));
+	getIt->setCursor(Qt::PointingHandCursor);
+	getIt->setToolTip(QStringLiteral("Opens the official Releases page. Nothing installs automatically."));
+	// Always the fixed official page, never a link from the internet.
+	connect(getIt, &QPushButton::clicked, this,
+		[]() { QDesktopServices::openUrl(QUrl(QString::fromLatin1(UpdateCheck::releasesPage()))); });
+	auto *skip = new QPushButton(QStringLiteral("Skip"), update_);
+	skip->setObjectName(QStringLiteral("link"));
+	skip->setCursor(Qt::PointingHandCursor);
+	connect(skip, &QPushButton::clicked, this, [this]() {
+		Multistream::get().setSkippedVersion(updateVersion_.toStdString());
+		update_->hide();
+	});
+	uh->addWidget(updateText_, 1);
+	uh->addWidget(getIt);
+	uh->addWidget(skip);
+	update_->hide();
+	v->addWidget(update_);
 
 	auto *top = new QHBoxLayout();
 	auto *words = new QVBoxLayout();
@@ -360,6 +400,18 @@ QWidget *RallyDock::buildDocks()
 	}
 	v->addWidget(list);
 	v->addStretch(1);
+	auto *checkUpdates =
+		new QCheckBox(QStringLiteral("Tell me when a new Rally Suite is out (checks once a day)"), page);
+	checkUpdates->setChecked(Multistream::get().checkUpdates());
+	checkUpdates->setToolTip(QStringLiteral(
+		"Asks GitHub for the latest release number. Sends nothing about you, installs nothing."));
+	connect(checkUpdates, &QCheckBox::toggled, this, [this](bool on) {
+		Multistream::get().setCheckUpdates(on);
+		updates_->setEnabled(on);
+		if (!on)
+			update_->hide();
+	});
+	v->addWidget(checkUpdates);
 	v->addWidget(label(QStringLiteral("Rally never asks for your stream keys or your OBS password."), page, true));
 	return page;
 }

@@ -1,5 +1,6 @@
 // Unit checks for the input rules that protect stream keys. Build with -DRALLY_SUITE_TESTS=ON.
 #include "../src/multistream.hpp"
+#include "../src/version.hpp"
 
 #include <obs-module.h>
 
@@ -39,6 +40,15 @@ int main()
 	check(!Multistream::encrypted("rtmp://live.twitch.tv/app"), "plain rtmp flagged");
 	check(Multistream::encrypted("rtmp://127.0.0.1:1935/live"), "local server not flagged");
 
+	check(rally::isNewerVersion("0.2.0", "0.1.0"), "0.2.0 is newer than 0.1.0");
+	check(rally::isNewerVersion("0.10.0", "0.9.9"), "versions compare as numbers, not text");
+	check(!rally::isNewerVersion("0.1.0", "0.1.0"), "same version is not an update");
+	check(!rally::isNewerVersion("0.0.9", "0.1.0"), "older version is not an update");
+	check(!rally::isNewerVersion("v0.2.0", "0.1.0"), "odd tag formats are ignored");
+	check(!rally::isNewerVersion("0.2.0-beta1", "0.1.0"), "prerelease tags are ignored");
+	check(!rally::isNewerVersion("0.2", "0.1.0"), "two-part tags are ignored");
+	check(!rally::isNewerVersion("999999.0.0", "0.1.0"), "absurd version numbers are ignored");
+	check(!rally::isNewerVersion("", "0.1.0"), "empty tag is ignored");
 	check(Multistream::newId().size() == 16 && Multistream::newId() != Multistream::newId(),
 	      "ids are 16 random hex chars");
 

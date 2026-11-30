@@ -10,5 +10,8 @@ Every release lists a SHA-256 checksum. Compare it before installing. Anything e
 
 ## What the plugin does and doesn't do
 - Stream keys stay on your computer, in OBS's own settings folder. The plugin never sends them to Rally.
+- The plugin makes one network request: once a day it reads the latest version number from this repo's public
+  Releases page (api.github.com), over HTTPS with normal certificate checks. It sends nothing about you, never
+  downloads or installs anything, and can be turned off in the dock's Docks tab.
 - The plugin opens no network ports, runs no other programs and doesn't update itself.
 - The full threat model is in the Rally project docs. Reports that break any of the promises above are treated as critical.

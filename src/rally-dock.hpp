@@ -13,6 +13,7 @@ class QLabel;
 class QStackedWidget;
 class QPushButton;
 class QTimer;
+class UpdateCheck;
 struct RallyTarget;
 
 class RallyDock : public QWidget {
@@ -35,6 +36,10 @@ private:
 	QLabel *liveCount_ = nullptr;
 	QLabel *banner_ = nullptr;
 	QLabel *notice_ = nullptr;
+	QWidget *update_ = nullptr; // "Rally Suite X is out" bar
+	QLabel *updateText_ = nullptr;
+	QString updateVersion_;
+	UpdateCheck *updates_ = nullptr;
 	QGridLayout *tiles_ = nullptr;
 	QAbstractButton *autoStart_ = nullptr;
 	QTimer *clock_ = nullptr;

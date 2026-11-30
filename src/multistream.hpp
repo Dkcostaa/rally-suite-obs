@@ -43,6 +43,12 @@ public:
 	bool autoStart() const;
 	void setAutoStart(bool on);
 
+	// Update notice settings: once-a-day check (on by default) and a version the streamer chose to skip.
+	bool checkUpdates() const;
+	void setCheckUpdates(bool on);
+	std::string skippedVersion() const;
+	void setSkippedVersion(const std::string &version);
+
 	// Returns an empty string on success, otherwise a short reason to show the streamer.
 	std::string start(const std::string &id);
 	void stop(const std::string &id);
@@ -105,6 +111,8 @@ private:
 	std::vector<RallyTarget> targets_;
 	std::map<std::string, Running> running_;
 	bool autoStart_ = true;
+	bool checkUpdates_ = true;
+	std::string skippedVersion_;
 	uint64_t mainSince_ = 0;
 	Listener listener_;
 };

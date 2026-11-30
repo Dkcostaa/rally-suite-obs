@@ -108,6 +108,11 @@ void Multistream::load()
 		return;
 	obs_data_set_default_bool(data, "auto_start", true);
 	autoStart_ = obs_data_get_bool(data, "auto_start");
+	obs_data_set_default_bool(data, "check_updates", true);
+	checkUpdates_ = obs_data_get_bool(data, "check_updates");
+	skippedVersion_ = obs_data_get_string(data, "skipped_version");
+	if (!cleanText(skippedVersion_, 20))
+		skippedVersion_.clear();
 	obs_data_array_t *list = obs_data_get_array(data, "targets");
 	const size_t count = list ? obs_data_array_count(list) : 0;
 	for (size_t i = 0; i < count; ++i) {
@@ -148,6 +153,8 @@ void Multistream::save() const
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		obs_data_set_bool(data, "auto_start", autoStart_);
+		obs_data_set_bool(data, "check_updates", checkUpdates_);
+		obs_data_set_string(data, "skipped_version", skippedVersion_.c_str());
 		for (const RallyTarget &t : targets_) {
 			obs_data_t *item = obs_data_create();
 			obs_data_set_string(item, "id", t.id.c_str());
@@ -222,6 +229,36 @@ void Multistream::setAutoStart(bool on)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		autoStart_ = on;
+	}
+	save();
+}
+
+bool Multistream::checkUpdates() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return checkUpdates_;
+}
+
+void Multistream::setCheckUpdates(bool on)
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		checkUpdates_ = on;
+	}
+	save();
+}
+
+std::string Multistream::skippedVersion() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return skippedVersion_;
+}
+
+void Multistream::setSkippedVersion(const std::string &version)
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		skippedVersion_ = cleanText(version, 20) ? version : std::string();
 	}
 	save();
 }

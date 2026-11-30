@@ -12,6 +12,7 @@ Made by [Rally](https://costachat.gg). Rally isn't affiliated with or endorsed b
 - **Go live with OBS:** every platform starts and stops with OBS's Start Streaming button.
 - **Clear problems:** if a platform stops, the dock says why ("Kick refused the stream key") and that your main stream is fine. Platforms reconnect on their own, up to 20 tries.
 - **Docks tab:** points to your Rally docks. Connecting your Rally account from inside OBS is coming next.
+- **Update notice:** once a day the dock asks GitHub for the latest Rally Suite version number and shows "Rally Suite X is out" with a **Get it** button that opens the official Releases page. It never downloads or installs anything, sends nothing about you, and can be turned off in the Docks tab.
 
 ## Requirements
 - OBS Studio 31.1 or newer, 64-bit
@@ -28,6 +29,7 @@ Check your platforms' current rules before you turn on more than one.
 ## Security
 See [SECURITY.md](SECURITY.md). What the plugin promises:
 - stream keys are stored only in OBS's settings folder for your user, hidden in the dialog by default, and never logged
+- one network request only: the once-a-day version check to this repo's public release page (can be turned off)
 - no open network ports, no other programs run, no self-updater
 - every server address and key is checked before use; plain `rtmp://` gets a warning
 
